@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คำนวณสินเชื่อรถยนต์</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { padding: 2rem; background: #f8f9fa; }
+    .card-summary { border-radius: 0.75rem; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .badge-label { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1 class="mb-4 text-center">คำนวณสินเชื่อรถยนต์และเปรียบเทียบ</h1>
+
+  <!-- เลือกจำนวนรุ่น -->
+  <div class="mb-4">
+    <form method="get" class="d-flex justify-content-center align-items-center gap-2">
+      <label for="num_cars" class="me-2">เปรียบเทียบกี่รุ่น?</label>
+      <select name="num_cars" id="num_cars" class="form-select w-auto" onchange="this.form.submit()">
+        {% for i in [1,2,3] %}
+        <option value="{{ i }}" {% if num_cars == i %}selected{% endif %}>{{ i }} รุ่น</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <!-- ฟอร์มกรอกข้อมูล -->
+  <form method="post">
+    <input type="hidden" name="num_cars" value="{{ num_cars }}">
+    <div class="row g-4">
+      {% for i in range(1, num_cars + 1) %}
+      <div class="col-md-6">
+        <div class="card card-summary">
+          <div class="card-header bg-primary text-white">รถรุ่นที่ {{ i }}</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">ชื่อรุ่น</label>
+              <input type="text" name="car_name{{ i }}" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">ราคา (บาท)</label>
+              <input type="number" name="car_price{{ i }}" step="0.01" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">ส่วนลด</label>
+              <div class="input-group">
+                <span class="input-group-text">฿</span>
+                <input type="number" name="discount_amount{{ i }}" step="0.01" class="form-control" value="0">
+                <span class="input-group-text">or</span>
+                <input type="number" name="discount_percent{{ i }}" step="0.01" class="form-control" value="0">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">เงินดาวน์</label>
+              <div class="input-group">
+                <span class="input-group-text">฿</span>
+                <input type="number" name="down_amount{{ i }}" step="0.01" class="form-control" value="0">
+                <span class="input-group-text">or</span>
+                <input type="number" name="down_percent{{ i }}" step="0.01" class="form-control" value="0">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">อัตราดอกเบี้ย (% ต่อปี)</label>
+              <input type="number" name="interest_rate{{ i }}" step="0.01" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">ระยะเวลา (ปี)</label>
+              <input type="number" name="years{{ i }}" min="1" max="10" class="form-control" required>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4">
+      <button type="submit" class="btn btn-success btn-lg">คำนวณ</button>
+    </div>
+  </form>
+  <!-- แสดงผลลัพธ์ -->
+  {% if results %}
+  <div class="mt-5">
+    <h2 class="text-center mb-4">ผลลัพธ์การคำนวณ</h2>
+    <div class="row g-4">
+      {% for r in results %}
+      <div class="col-md-4">
+        <div class="card card-summary h-100">
+          <div class="card-header bg-secondary text-white">{{ r.name }}</div>
+          <div class="card-body">
+            <ul class="list-unstyled mb-0">
+              <li>ราคาเดิม: <strong>{{ '{:,.2f}'.format(r.original_price) }} ฿</strong></li>
+              <li>ส่วนลด: <span class="badge bg-info badge-label">{{ '{:,.2f}'.format(r.discount_amount) }} ฿ ({{ '{:.2f}'.format(r.discount_rate) }}%)</span></li>
+              <li>ราคาหลังหัก: <strong>{{ '{:,.2f}'.format(r.discounted_price) }} ฿</strong></li>
+              <li>ดาวน์: <span class="badge bg-warning text-dark badge-label">{{ '{:,.2f}'.format(r.down_amount) }} ฿ ({{ '{:.2f}'.format(r.down_rate) }}%)</span></li>
+              <li>อัตราดอกเบี้ย: <span class="badge bg-danger badge-label">{{ r.interest_rate|default(0)|round(2) }}%</span></li>
+              <li>ยอดกู้: <strong>{{ '{:,.2f}'.format(r.loan_amount) }} ฿</strong></li>
+              <li>ดอกเบี้ยรวม: {{ '{:,.2f}'.format(r.total_interest) }} ฿</li>
+              <li>ยอดชำระรวม: {{ '{:,.2f}'.format(r.total_amount) }} ฿</li>
+              <li>งวด/เดือน: <strong>{{ '{:,.2f}'.format(r.monthly_payment) }} ฿</strong></li>
+              <li>จำนวนเดือน: {{ r.months }} เดือน</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-5">
+      {% if results|length > 1 %}
+  <div class="row g-4 mt-4">
+    {% set base = results[0] %}
+    {% for r in results[1:] %}
+      {% set diff_month = (r.monthly_payment - base.monthly_payment)|abs %}
+      {% set diff_year = diff_month * 12 %}
+      {% set diff_total = diff_month * base.months %}
+      <div class="col-md-6">
+        <div class="card card-summary h-100">
+          <div class="card-header bg-info text-white text-center">ความต่าง {{ base.name }} vs {{ r.name }}</div>
+          <div class="card-body">
+            <p class="mb-1">• ต่างกัน <strong>{{ diff_month|round(2) }} ฿</strong> ต่อเดือน</p>
+            <p class="mb-1">• ต่างกัน <strong>{{ diff_year|round(2) }} ฿</strong> ต่อปี</p>
+            <p class="mb-0">• ต่างกัน <strong>{{ diff_total|round(2) }} ฿</strong> ตลอด {{ base.years }} ปี</p>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h3 class="text-center mb-3">กราฟเปรียบเทียบงวดต่อเดือน</h3>
+      <canvas id="comparisonChart"></canvas>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+{% if results %}
+const data = {{ results|tojson }};
+const labels = data.map(item => item.name);
+const monthly = data.map(item => item.monthly_payment);
+const ctx = document.getElementById('comparisonChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: { labels: labels, datasets: [{ label: 'งวดต่อเดือน (บาท)', data: monthly, backgroundColor: labels.map(_=>'rgba(75, 192, 192, 0.6)'), borderColor: labels.map(_=>'rgba(75, 192, 192, 1)'), borderWidth: 1 }] },
+  options: { scales: { y: { beginAtZero: true } } }
+});
+{% endif %}
+</script>
